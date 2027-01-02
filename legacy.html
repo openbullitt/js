@@ -66,6 +66,14 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;background:#170b108c}
 .s{filter:drop-shadow(0 0 4px #2de2d0) drop-shadow(0 0 20px #2de2d0)}
 form,article{background:#170b10e6}
 h1,h2,main>p,footer{text-shadow:0 2px 8px #000,0 0 4px #000}
+#wall article{cursor:pointer}
+#wall article:hover,#wall article:focus-visible{border-style:solid;box-shadow:0 0 16px #ffc25c80;outline:0}
+dialog{width:min(900px,94vw);max-height:92vh;overflow:auto;padding:1rem;color:var(--ink);background:var(--bg);border:2px solid var(--gold);border-radius:14px;overflow-wrap:anywhere}
+dialog::backdrop{background:#000d}
+#shut{position:sticky;top:0;display:block;margin:0 0 .8rem auto;padding:.5rem 1.1rem;font-size:1rem}
+#full img{display:block;max-width:100%;max-height:72vh;margin:auto;border-radius:8px}
+#full p{white-space:pre-wrap;font-size:1.2rem}
+#full small{color:var(--soft)}
 </style>
 </head>
 <body>
@@ -89,10 +97,19 @@ h1,h2,main>p,footer{text-shadow:0 2px 8px #000,0 0 4px #000}
 <div id="wall"></div>
 <footer>© 2026 Jack Smith, Merle Kilgore Management, and Double D Records.<br>Designed by OPEN. Media</footer>
 </main>
+<dialog id="box" aria-label="Memory"><button type="button" id="shut">✕ Close</button><div id="full"></div></dialog>
 <script>
 // Paste your Google Apps Script web app address between the quotes:
 const API = "https://script.google.com/macros/s/AKfycbypnhuifxwA3MSA77JTY3YJVOtn6vpS0REpfhkSUJkIcLRALXYU7PMGgmMiGfD2W0TD/exec";
 const f=document.getElementById('f'),status=document.getElementById('status'),note=document.getElementById('note'),wall=document.getElementById('wall'),btn=f.querySelector('button');
+const box=document.getElementById('box'),full=document.getElementById('full');
+function openMemory(a){
+  full.replaceChildren(...[...a.children].map(c=>c.cloneNode(true)));
+  const i=full.querySelector('img');if(i){i.loading='eager';i.src=i.src.replace('w1200','w2000')}
+  box.showModal();box.scrollTop=0;
+}
+document.getElementById('shut').addEventListener('click',()=>box.close());
+box.addEventListener('click',e=>{if(e.target===box)box.close()});
 function el(t,x){const e=document.createElement(t);e.textContent=x||'';return e}
 async function load(){
   if(!API){note.textContent='The memory wall is not connected yet.';btn.disabled=true;return}
@@ -104,6 +121,9 @@ async function load(){
       if(m.photo){const i=el('img');i.loading='lazy';i.alt='Photo shared by '+m.name;i.src='https://drive.google.com/thumbnail?sz=w1200&id='+encodeURIComponent(m.photo);a.append(i)}
       if(m.memory)a.append(el('p',m.memory));
       a.append(el('small',[m.name,m.relation,new Date(m.date).toLocaleDateString()].filter(Boolean).join(' · ')));
+      a.tabIndex=0;a.setAttribute('role','button');
+      a.addEventListener('click',()=>openMemory(a));
+      a.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMemory(a)}});
       wall.append(a);
     });
   }catch(e){note.textContent='Memories could not load. Please try again later.'}
